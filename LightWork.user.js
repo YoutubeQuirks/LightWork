@@ -8,7 +8,7 @@ This copyright notice must remain at the top of the file and not be modified.
 // ==UserScript==
 // @name         LightWork
 // @namespace    YoutubeQuirks
-// @version      0.82
+// @version      0.83
 // @description  Returns the old Embedded player UI. The script is in beta, bugs and edge cases may occur.
 // @author       YoutubeQuirks
 // @homepage     https://github.com/YoutubeQuirks/LightWork
@@ -50,13 +50,18 @@ This copyright notice must remain at the top of the file and not be modified.
 
     //-- END OF USER CONFIG --//
 
-    console.log("[LightWork] The current version is 0.82");
+    console.log("[LightWork] The current version is 0.83");
 
     // If LightWork was loaded by the LightWorkLoader, override the config based on the loader’s attributes
     let CurrentScript = document.currentScript;
     if (CurrentScript?.hasAttribute("LightWorkLoader")) {
         LightWork_useBackup = CurrentScript.hasAttribute("LightWork_useBackup");
         LightWork_retryInjection = CurrentScript.hasAttribute("LightWork_retryInjection");
+    }
+
+    // Not supported yet
+    if (LightWork_useBackup) {
+        LightWork_playRestrictedVideos = false;
     }
 
     // Disables TrustedTypes (required for dynamic script injection)
@@ -1115,6 +1120,11 @@ else {
                         /function\s*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*\{\s*if\s*\([^{}]*"html5_enable_sabr_on_yt_embeds"[^{}]*\)\)/g,
                         'function($1){if($1.hlsvp)'
                     );
+                    // Fixes a Youtube error screen issue (seems to no longer be displayed on embeds)
+                    base = base.replace(
+                        /("ytp-native-controls"[^;]*;\s*)([\w.]+\([^,]+,\s*128\))\s*&&\s*![\w.]+\([^)]+\)/,
+                        '$1$2'
+                    );
                 }
 
                 // After the base is modified, inject it as a text content script
@@ -1435,7 +1445,7 @@ else {
                 let parsed = JSON.parse(InitialPlayerResponse);
                 // If the video is unplayable in our player, load it via our custom function
                 if (parsed.previewPlayabilityStatus.status === "UNPLAYABLE") {
-                    LightWork_loadRestrictedVideo();
+                    LightWork_loadRestrictedVideo("InitialVideo");
                 }
             }
         } catch (error) {
@@ -1443,11 +1453,16 @@ else {
         }
 
         // Waits until the player exists and then loads the video
-        function LightWork_loadRestrictedVideo() {
+        function LightWork_loadRestrictedVideo(video) {
             let player = document.querySelector("#movie_player") || document.querySelector(".html5-video-player");
             if (!player || typeof player.loadVideoById !== "function") {
-                setTimeout(LightWork_loadRestrictedVideo, 10);
+                setTimeout(() => LightWork_loadRestrictedVideo(video), 10);
                 return;
+            }
+
+            // If the initial video is non-embaddable, show the title manually, as the player never does it afterward
+            if (video && video === "InitialVideo") {
+                player.classList.remove("ytp-hide-info-bar");
             }
 
             // Add it to our restricted videos list

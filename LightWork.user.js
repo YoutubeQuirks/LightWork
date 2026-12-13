@@ -8,7 +8,7 @@ This copyright notice must remain at the top of the file and not be modified.
 // ==UserScript==
 // @name         LightWork
 // @namespace    YoutubeQuirks
-// @version      0.84
+// @version      0.85
 // @description  Returns the old Embedded player UI. The script is in beta, bugs and edge cases may occur.
 // @author       YoutubeQuirks
 // @homepage     https://github.com/YoutubeQuirks/LightWork
@@ -50,7 +50,7 @@ This copyright notice must remain at the top of the file and not be modified.
 
     //-- END OF USER CONFIG --//
 
-    console.log("[LightWork] The current version is 0.84");
+    console.log("[LightWork] The current version is 0.85");
 
     // If LightWork was loaded by the LightWorkLoader, override the config based on the loader’s attributes
     let CurrentScript = document.currentScript;
@@ -920,6 +920,8 @@ else {
                 }
 
                 else {
+                    base = `console.log(1);\n${base}`;
+
                     // Fixes a livestream video buffering/looping issue
                     base = base.replace(
                         /function\s*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*\{\s*if\s*\([^{}]*"html5_enable_sabr_on_yt_embeds"[^{}]*\)\)/g,
@@ -965,6 +967,31 @@ else {
                             } else {
                                 return match;
                             }
+                        }
+                    );
+
+                    // Fixes the video init race and makes the player wait for the po token
+                    base = base.replace(
+                        /((?:[A-Za-z_$][\w$]*\.prototype\.)?handleResponse\s*=\s*)function\s*\(\s*([A-Za-z_$][\w$]*)\s*,\s*([A-Za-z_$][\w$]*)\s*\)\s*\{((?:(?!\bhandleResponse\s*=)[\s\S])*?)("JSON parsing failed after fetch")/,
+                        (match, assignment, arg1, arg2, body, errorString) => {
+                            body = body.replace(
+                                /(\.text\(\)\.then\(\s*)function(\s*\(\s*)([A-Za-z_$][\w$]*)(\s*\)\s*\{)/,
+                                (match, thenPrefix, functionOpen, data, functionClose) =>
+                                    `${thenPrefix}async function${functionOpen}${data}${functionClose}
+                                        try {
+                                            let parsed = JSON.parse(d.replace(")]}'", ""));
+                                            if (parsed?.playabilityStatus?.status === "OK") {
+                                                await LightWork_poTokenPromise;
+                                            }
+                                        } catch (e) {
+                                            if (e === "LightWorkPoTokenCancelled") {
+                                                return;
+                                            }
+                                        }
+                                    `
+                            );
+
+                            return `${assignment}async function(${arg1},${arg2}){${body}${errorString}`;
                         }
                     );
                 }
@@ -1053,6 +1080,14 @@ else {
                     let request = args[0];
                     // Clone the request for the modification
                     return request.clone().arrayBuffer().then(async originalBody => {
+                        // Create the po token promise
+                        if (BrowserWindow.LightWork_rejectPoToken) {
+                            BrowserWindow.LightWork_rejectPoToken("LightWorkPoTokenCancelled");
+                        }
+                        BrowserWindow.LightWork_poTokenPromise = new Promise((resolve, reject) => {
+                            BrowserWindow.LightWork_resolvePoToken = resolve;
+                            BrowserWindow.LightWork_rejectPoToken = reject;
+                        });
 
                         // Decompress GZIP
                         let decompressed = new Response(
@@ -1163,6 +1198,14 @@ else {
 
                     if (originalBody) {
                         new Response(originalBody).json().then(body => {
+                            // Create the po token promise
+                            if (BrowserWindow.LightWork_rejectPoToken) {
+                                BrowserWindow.LightWork_rejectPoToken("LightWorkPoTokenCancelled");
+                            }
+                            BrowserWindow.LightWork_poTokenPromise = new Promise((resolve, reject) => {
+                                BrowserWindow.LightWork_resolvePoToken = resolve;
+                                BrowserWindow.LightWork_rejectPoToken = reject;
+                            });
 
                             // Get the video ID
                             let RequestVideoID = body.videoId;
@@ -1371,7 +1414,7 @@ else {
                         source = source.replace(
                             /(\bpot_cmf\b[\s\S]*?\breturn\s*)([A-Za-z_$][\w$]*)(\s*}\s*catch\s*\()/,
                             (match, prefix, result, suffix) => {
-                                return `${prefix}(${result}.length>=25&&(/==$/.test(${result})||/[^=]=$/.test(${result}))?(window.parent.parent.LightWork_poToken=${result},${result}):${result})${suffix}`;
+                                return `${prefix}(${result}.length>=25&&(/==$/.test(${result})||/[^=]=$/.test(${result}))?(window.parent.parent.LightWork_poToken=${result},window.parent.parent.LightWork_resolvePoToken(),${result}):${result})${suffix}`;
                             }
                         );
 

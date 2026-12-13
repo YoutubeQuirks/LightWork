@@ -8,7 +8,7 @@ This copyright notice must remain at the top of the file and not be modified.
 // ==UserScript==
 // @name         LightWork
 // @namespace    YoutubeQuirks
-// @version      0.83
+// @version      0.84
 // @description  Returns the old Embedded player UI. The script is in beta, bugs and edge cases may occur.
 // @author       YoutubeQuirks
 // @homepage     https://github.com/YoutubeQuirks/LightWork
@@ -50,7 +50,7 @@ This copyright notice must remain at the top of the file and not be modified.
 
     //-- END OF USER CONFIG --//
 
-    console.log("[LightWork] The current version is 0.83");
+    console.log("[LightWork] The current version is 0.84");
 
     // If LightWork was loaded by the LightWorkLoader, override the config based on the loader’s attributes
     let CurrentScript = document.currentScript;
@@ -71,6 +71,17 @@ This copyright notice must remain at the top of the file and not be modified.
             createScriptURL: string => string,
             createScript: string => string
         });
+    }
+
+    // Define a BrowserWindow variable
+    let BrowserWindow = null;
+    // If we are running inside a UserScript environment, point it to unsafeWindow
+    if (typeof unsafeWindow !== "undefined") {
+        BrowserWindow = unsafeWindow;
+    }
+    // Otherwise, point it to the normal browser window
+    else {
+        BrowserWindow = window;
     }
 
     // Handle errors
@@ -798,204 +809,6 @@ else {
         `
         document.head.appendChild(s1);
 
-        // Youtube tracking & analytics (can be removed)
-        let s2 = document.createElement('script');
-        s2.setAttribute('LightWork', '');
-        s2.textContent = `
-            var ytcsi = {
-      gt: function (n) {
-        n = (n || "") + "data_";
-        return ytcsi[n] || (ytcsi[n] = {
-          tick: {},
-          info: {},
-          gel: {
-            preLoggedGelInfos: []
-          }
-        })
-      },
-      now: window.performance && window.performance.timing && window.performance.now && window.performance.timing.navigationStart ? function () {
-        return window.performance.timing.navigationStart + window.performance.now()
-      } : function () {
-        return (new Date).getTime()
-      },
-      tick: function (l, t, n) {
-        var ticks = ytcsi.gt(n).tick;
-        var v = t || ytcsi.now();
-        if (ticks[l]) {
-          ticks["_" + l] = ticks["_" + l] || [ticks[l]];
-          ticks["_" + l].push(v)
-        }
-        ticks[l] = v
-      },
-      info: function (k, v, n) {
-        ytcsi.gt(n).info[k] = v
-      },
-      infoGel: function (p, n) {
-        ytcsi.gt(n).gel.preLoggedGelInfos.push(p)
-      },
-      setStart: function (t, n) {
-        ytcsi.tick("_start", t, n)
-      }
-    };
-    (function (w, d) {
-      function isGecko() {
-        if (!w.navigator) return false;
-        try {
-          if (w.navigator.userAgentData && w.navigator.userAgentData.brands && w.navigator.userAgentData.brands.length) {
-            var brands = w.navigator.userAgentData.brands;
-            var i = 0;
-            for (; i < brands.length; i++)
-              if (brands[i] && brands[i].brand === "Firefox") return true;
-            return false
-          }
-        } catch (e) {
-          setTimeout(function () {
-            throw e;
-          })
-        }
-        if (!w.navigator.userAgent) return false;
-        var ua = w.navigator.userAgent;
-        return ua.indexOf("Gecko") > 0 && ua.toLowerCase().indexOf("webkit") < 0 && ua.indexOf("Edge") < 0 && ua.indexOf("Trident") < 0 && ua.indexOf("MSIE") < 0
-      }
-      ytcsi.setStart(w.performance ? w.performance.timing.responseStart : null);
-      var isPrerender = (d.visibilityState || d.webkitVisibilityState) == "prerender";
-      var vName = !d.visibilityState && d.webkitVisibilityState ? "webkitvisibilitychange" : "visibilitychange";
-      if (isPrerender) {
-        var startTick = function () {
-          ytcsi.setStart();
-          d.removeEventListener(vName, startTick)
-        };
-        d.addEventListener(vName, startTick, false)
-      }
-      if (d.addEventListener) d.addEventListener(vName, function () {
-        ytcsi.tick("vc")
-      }, false);
-      if (isGecko()) {
-        var isHidden = (d.visibilityState || d.webkitVisibilityState) == "hidden";
-        if (isHidden) ytcsi.tick("vc")
-      }
-      var slt = function (el, t) {
-        setTimeout(function () {
-          var n = ytcsi.now();
-          el.loadTime = n;
-          if (el.slt) el.slt()
-        }, t)
-      };
-      w.__ytRIL = function (el) {
-        if (!el.getAttribute("data-thumb"))
-          if (w.requestAnimationFrame) w.requestAnimationFrame(function () {
-            slt(el, 0)
-          });
-          else slt(el, 16)
-      }
-    })(window, document);
-        `;
-        document.head.appendChild(s2);
-
-        // Calls an internal function when the page loads
-        let s3 = document.createElement('script');
-        s3.setAttribute('LightWork', '');
-        s3.textContent = `
-    window.ytAtP = new Promise(res => window.ytAtN = res);
-    window.addEventListener('DOMContentLoaded', () => {
-      if (typeof window.ytAtN === "function") {
-            window.ytAtN();
-      }
-      delete window.ytAtN;
-    });
-        `;
-        document.head.appendChild(s3);
-
-        // Youtube error tracking (can be removed)
-        let s4 = document.createElement('script');
-        s4.setAttribute('LightWork', '');
-        s4.textContent = `
-    window.yterr = window.yterr || true;
-    window.unhandledErrorMessages = {};
-    window.onerror = function (msg, url, line, opt_columnNumber, opt_error) {
-      var err;
-      if (opt_error) err = opt_error;
-      else {
-        err = new Error;
-        err.message = msg;
-        err.fileName = url;
-        err.lineNumber = line;
-        if (!isNaN(opt_columnNumber)) err["columnNumber"] = opt_columnNumber
-      }
-      var message = String(err.message);
-      if (!err.message || message in window.unhandledErrorMessages) return;
-      window.unhandledErrorMessages[message] = true;
-      var img = new Image;
-      window.emergencyTimeoutImg = img;
-      img.onload = img.onerror = function () {
-        delete window.emergencyTimeoutImg
-      };
-      var values = {
-        "client.name": ytcfg.get("INNERTUBE_CONTEXT_CLIENT_NAME"),
-        "client.version": ytcfg.get("INNERTUBE_CONTEXT_CLIENT_VERSION"),
-        "msg": message,
-        "type": "UnhandledWindow" + err.name,
-        "file": err.fileName,
-        "line": err.lineNumber,
-        "stack": (err.stack || "").substr(0, 500)
-      };
-      var parts = [ytcfg.get("EMERGENCY_BASE_URL", "/error_204?t=jserror&level=ERROR")];
-      var key;
-      for (key in values) {
-        var value = values[key];
-        if (value) parts.push(key + "=" + encodeURIComponent(value))
-      }
-      img.src = parts.join("&")
-    };
-        `
-        document.head.appendChild(s4);
-
-        // Internal flags and configuration
-        let s5 = document.createElement('script');
-        s5.setAttribute('LightWork', '');
-        s5.textContent = `
-    window.WIZ_global_data = {
-      "AfY8Hf": true,
-      "FL1an": false,
-      "HiPsbb": 0,
-      "MUE6Ne": "youtube_web",
-      "MuJWjd": false,
-      "UUFaWc": "%.@.null,1000,2]",
-      "cfb2h": "youtube.web-front-end-critical_20260222.10_p0",
-      "fPDxwd": [],
-      "hsFLT": "%.@.null,1000,2]",
-      "iCzhFc": false,
-      "nQyAE": {},
-      "oxN3nb": {
-        "1": false,
-        "0": false,
-        "610401301": false,
-        "899588437": false,
-        "772657768": true,
-        "513659523": false,
-        "568333945": true,
-        "1331761403": false,
-        "651175828": false,
-        "722764542": false,
-        "748402145": false,
-        "748402146": false,
-        "748402147": true,
-        "824648567": true,
-        "824656860": true,
-        "333098724": false,
-        "861377723": false,
-        "861377724": false,
-        "869336903": false
-      },
-      "u4g7r": "%.@.null,1,2]",
-      "vJQk6": false,
-      "xnI9P": true,
-      "xwAfE": true,
-      "yFnxrf": 2486
-    };
-        `
-        document.head.appendChild(s5);
-
         // Appends a base.js script
         // This does not run, because it is injected with innerHTML. Its purely for compatibility reasons.
         let BaseContainer = document.createElement('div');
@@ -1006,15 +819,7 @@ else {
         let NewBaseURL = null;
         function GetNewBaseURL() {
             if (!NewBaseURL) {
-                // if we are running inside a UserScript environment
-                if (typeof unsafeWindow !== "undefined") {
-                    // use the unsafe window to access properties from the site itself
-                    NewBaseURL = unsafeWindow.NewBaseURL;
-                }
-                // otherwise, we are running inside a normal browser environment
-                else {
-                    NewBaseURL = window.NewBaseURL;
-                }
+                NewBaseURL = BrowserWindow.NewBaseURL;
             }
         }
 
@@ -1125,6 +930,37 @@ else {
                         /("ytp-native-controls"[^;]*;\s*)([\w.]+\([^,]+,\s*128\))\s*&&\s*![\w.]+\([^)]+\)/,
                         '$1$2'
                     );
+
+                    // Fixes the poToken issue (Youtube is now rolling out a po token requirement for some accounts)
+                    // Find the function that converts the po token into binary for the SABR request
+                    let extractedFunctionName = (
+                        base.match(
+                            /([A-Za-z_$][\w$]*)\s*=\s*function\s*\([^)]*\)\s*\{(?:(?![A-Za-z_$][\w$]*\s*=\s*function)[\s\S])*?(?="=\.")/
+                        ) || []
+                    )[1];
+
+                    // Find the function and modify the line that passes the po token to the player
+                    base = base.replace(
+                        /([A-Za-z_$][\w$]*)\s*=\s*function\s*\(\s*([A-Za-z_$][\w$]*)\s*,\s*([A-Za-z_$][\w$]*)\s*\)\s*\{([\s\S]*?)\}\s*;\s*(?=[A-Za-z_$][\w$]*\s*=)/g,
+                        (match, functionName, writer, data, body) => {
+                            if (
+                                !new RegExp(`\\.[A-Za-z_$][\\w$]*\\(\\s*1\\s*,\\s*${data}\\.clientInfo\\b`).test(body) ||
+                                !new RegExp(`\\.[A-Za-z_$][\\w$]*\\(\\s*3\\s*,\\s*${data}\\.playbackCookie\\s*\\)`).test(body) ||
+                                !new RegExp(`\\.[A-Za-z_$][\\w$]*\\(\\s*2\\s*,\\s*${data}\\.[A-Za-z_$][\\w$]*\\s*\\)`).test(body)
+                            ) return match;
+
+                            return `${functionName}=function(${writer},${data}){${body.replace(
+                                new RegExp(`(\\.[A-Za-z_$][\\w$]*\\(\\s*2\\s*,\\s*)${data}\\.[A-Za-z_$][\\w$]*(\\s*\\))`),
+                                `$1${extractedFunctionName}(window.LightWork_poToken)$2` // Our extracted po token
+                            )}};`;
+                        }
+                    );
+
+                    // For some videos, the player uses the old itag method instead of SABR. We patch that one as well.
+                    base = base.replace(
+                        /this\.policy\.uw\s*&&\s*[A-Za-z_$][\w$]*\s*&&\s*this\.Lf\.set\(\s*"pot"\s*,\s*[A-Za-z_$][\w$]*\s*\)/g,
+                        match => match.replace(/,\s*[A-Za-z_$][\w$]*\s*\)$/, ',window.LightWork_poToken)')
+                    );
                 }
 
                 // After the base is modified, inject it as a text content script
@@ -1144,24 +980,14 @@ else {
                     `;
                 document.body.appendChild(s6);
                 // Dispatch an event indicating that LightWork has loaded
-                if (typeof unsafeWindow !== "undefined") {
-                    unsafeWindow.dispatchEvent(new Event('LightWorkLoaded'));
-                }
-                else {
-                    window.dispatchEvent(new Event('LightWorkLoaded'));
-                }
+                BrowserWindow.dispatchEvent(new Event('LightWorkLoaded'));
                 // If the base failed to fetch, log it for debugging
             }).catch(error => {
                 LightWork_error('Failed to fetch base.js. Loading the backup player... ' + error);
                 // Try to init the backup player
                 LightWork_createProxyIframe();
                 FetchBases(true);
-                if (typeof unsafeWindow !== "undefined") {
-                    unsafeWindow.LightWork_fixUrlsForBackup();
-                }
-                else {
-                    window.LightWork_fixUrlsForBackup();
-                }
+                BrowserWindow.LightWork_fixUrlsForBackup();
             });
         }
 
@@ -1176,42 +1002,19 @@ else {
         EmbedScript.onload = () => {
             FetchBases(LightWork_useBackup);
         };
-        let BrowserWindow = null;
-        if (typeof unsafeWindow !== "undefined") {
-            BrowserWindow = unsafeWindow;
-        }
-        else {
-            BrowserWindow = window;
-        }
 
         // Append the embed-player script after the config was created
         if (BrowserWindow.YTConfigWasCreated) {
             // Allow restricted videos (e.g. the ones with embedding disabled) to play normally
-            if (LightWork_playRestrictedVideos) {
-                LightWork_allowRestrictedVideos();
-            }
+            LightWork_allowRestrictedVideos();
             document.body.appendChild(EmbedScript);
         }
         else {
             BrowserWindow.YTConfigCreated.then(() => {
-                if (LightWork_playRestrictedVideos) {
-                    LightWork_allowRestrictedVideos();
-                }
+                LightWork_allowRestrictedVideos();
                 document.body.appendChild(EmbedScript);
             });
         }
-
-        // (can be removed)
-        let s8 = document.createElement('script');
-        s8.setAttribute('LightWork', '');
-        s8.textContent = `
-    if (window.ytcsi) {
-      ytcsi.infoGel({
-        serverTimeMs: 62.0
-      }, '');
-    }
-        `
-        document.body.appendChild(s8);
 
         // Inject the noscript element (mainly for compatibility reasons)
         let noscript = document.createElement('noscript');
@@ -1228,19 +1031,6 @@ else {
     // WARNING: THIS OPTION GENERALLY CONFLICTS WITH ADBLOCKERS. You need to add an exception for youtube.com/embed/ in order to use this
     let RestrictedVideos = [];
     function LightWork_allowRestrictedVideos() {
-        // Define a BrowserWindow variable
-        let BrowserWindow = null;
-        // If we are running inside a UserScript environment, point it to unsafeWindow
-        if (typeof unsafeWindow !== "undefined") {
-            BrowserWindow = unsafeWindow;
-        }
-        // Otherwise, point it to the normal browser window
-        else {
-            BrowserWindow = window;
-        }
-
-        // Some player versions use fetch() and some use XMLHttpRequest to access the player endpoint. We patch both.
-
         // Save the original browser fetch
         let originalFetch = BrowserWindow.fetch;
 
@@ -1254,48 +1044,70 @@ else {
                 try {
                     let player = document.querySelector("#movie_player") || document.querySelector(".html5-video-player");
                     let CurrentVideoId = player.getVideoData().video_id;
-                    if (RestrictedVideos.includes(CurrentVideoId)) {
-                        let request = args[0];
-                        // Clone the request for the modification
-                        return request.clone().arrayBuffer().then(async originalBody => {
+                    let request = args[0];
+                    // Clone the request for the modification
+                    return request.clone().arrayBuffer().then(async originalBody => {
 
-                            // Decompress GZIP
-                            let decompressed = new Response(
-                                new Blob([originalBody]).stream().pipeThrough(
-                                    new DecompressionStream("gzip")
+                        // Decompress GZIP
+                        let decompressed = new Response(
+                            new Blob([originalBody]).stream().pipeThrough(
+                                new DecompressionStream("gzip")
+                            )
+                        );
+
+                        let body = await decompressed.json();
+
+                        // make sure its really the right request
+                        let RequestVideoID = body.videoId;
+                        // extract the po token
+                        LightWork_extractPoToken(RequestVideoID);
+                        if (RequestVideoID && RestrictedVideos.includes(RequestVideoID) && RestrictedVideos.includes(CurrentVideoId) && LightWork_playRestrictedVideos) {
+                            // Change the client name from "WEB_EMBEDDED_PLAYER" to "WEB"
+                            body.context.client.clientName = "WEB";
+
+                            let modifiedBody = new TextEncoder().encode(JSON.stringify(body));
+
+                            // Compress GZIP again
+                            let compressedBody = await new Response(
+                                new Blob([modifiedBody]).stream().pipeThrough(
+                                    new CompressionStream("gzip")
                                 )
-                            );
+                            ).arrayBuffer();
 
-                            let body = await decompressed.json();
+                            // Send the edited request to the server
+                            args[0] = new Request(request, {
+                                body: compressedBody
+                            });
+                        }
 
-                            // make sure its really the right request
-                            let RequestVideoID = body.videoId;
-                            if (RequestVideoID && RestrictedVideos.includes(RequestVideoID)) {
-                                // Change the client name from "WEB_EMBEDDED_PLAYER" to "WEB"
-                                body.context.client.clientName = "WEB";
+                        // Send request and intercept incoming response
+                        if (LightWork_playRestrictedVideos) {
+                            return originalFetch.apply(this, args).then(response => {
 
-                                let modifiedBody = new TextEncoder().encode(JSON.stringify(body));
-
-                                // Compress GZIP again
-                                let compressedBody = await new Response(
-                                    new Blob([modifiedBody]).stream().pipeThrough(
-                                        new CompressionStream("gzip")
-                                    )
-                                ).arrayBuffer();
-
-                                // Send the edited request to the server
-                                args[0] = new Request(request, {
-                                    body: compressedBody
+                                response.clone().json().then(data => {
+                                    try {
+                                        let PlayerStatus = data.playabilityStatus.status;
+                                        // If the video is unplayable in our player, load it via our custom function
+                                        if (PlayerStatus === "UNPLAYABLE") {
+                                            LightWork_loadRestrictedVideo();
+                                        }
+                                        // If the extraction fails, log it for debugging
+                                    } catch (error) {
+                                        LightWork_error('Failed to check for a restricted video ' + error);
+                                    }
                                 });
 
-                                return originalFetch.apply(this, args);
-                            }
+                                return response;
+                            });
+                        }
+                        return originalFetch.apply(this, args);
+                    }).catch(error => {
+                        LightWork_error("Failed to modify player request (Fetch) " + error);
+                        return originalFetch.apply(this, args);
+                    });
 
-                            return originalFetch.apply(this, args);
-                        });
-                    }
                 } catch (error) {
-                    LightWork_error("Failed to modify player request " + error);
+                    LightWork_error("Failed to modify player request (Fetch) " + error);
                 }
 
                 // Intercept incoming requests
@@ -1318,24 +1130,19 @@ else {
                 });
             }
 
-            // otherwise, if its a different fetch, let the original API handle it
+            // Otherwise, if its a different fetch, let the original API handle it
             return originalFetch.apply(this, args);
-        };
+        }
 
-        // Save the original XMLHttpRequest functions
         let originalOpen = BrowserWindow.XMLHttpRequest.prototype.open;
-        let originalSend = BrowserWindow.XMLHttpRequest.prototype.send;
 
-        // Monkey patch the XMLHttpRequest API used by the player to fetch the player endpoint
         BrowserWindow.XMLHttpRequest.prototype.open = function (method, url, ...args) {
-            // Store the URL arg
             this.YoutubePlayerUrl = String(url);
-
-            // Call the original open
             return originalOpen.call(this, method, url, ...args);
         };
 
-        // Intercept outgoing and incoming XMLHttpRequest requests
+        // Intercept outgoing XMLHttpRequest requests
+        let originalSend = BrowserWindow.XMLHttpRequest.prototype.send;
         BrowserWindow.XMLHttpRequest.prototype.send = function (...args) {
             // Get the URL
             let xhr = this;
@@ -1346,95 +1153,39 @@ else {
 
                 // Intercept outgoing requests
                 try {
-                    let player = BrowserWindow.document.querySelector("#movie_player") || BrowserWindow.document.querySelector(".html5-video-player");
+                    let originalBody = args[0];
 
-                    let CurrentVideoId = player?.getVideoData()?.video_id;
+                    if (originalBody) {
+                        new Response(originalBody).json().then(body => {
 
-                    if (CurrentVideoId && RestrictedVideos.includes(CurrentVideoId)) {
-                        let originalBody = args[0];
+                            // Get the video ID
+                            let RequestVideoID = body.videoId;
 
-                        // Clone the request body for modification
-                        if (originalBody) {
-                            // Parse the request body normally (uncompressed JSON)
-                            new Response(originalBody).json().then(body => {
+                            // Extract the po token
+                            LightWork_extractPoToken(RequestVideoID);
 
-                                // make sure its really the right request
-                                let RequestVideoID = body.videoId;
+                            // Send the original request
+                            originalSend.apply(xhr, args);
 
-                                if (RequestVideoID && RestrictedVideos.includes(RequestVideoID)) {
-                                    // Change the client name from "WEB_EMBEDDED_PLAYER" to "WEB"
-                                    body.context.client.clientName = "WEB";
+                        }).catch(error => {
+                            LightWork_error("Failed to extract PO token (XHR) " + error);
 
-                                    // Encode the modified request
-                                    return new TextEncoder().encode(JSON.stringify(body));
-                                }
+                            // Send the original request if extraction fails
+                            originalSend.apply(xhr, args);
+                        });
 
-                                return originalBody;
-
-                            }).then(modifiedBody => {
-
-                                // Send the edited request to the server
-                                args[0] = modifiedBody;
-
-                                // Send the request
-                                originalSend.apply(xhr, args);
-
-                            }).catch(error => {
-                                LightWork_error("Failed to modify player request " + error);
-
-                                // Send the original request if modification fails
-                                originalSend.apply(xhr, args);
-                            });
-
-                            // Intercept incoming requests
-                            xhr.addEventListener("load", function () {
-                                try {
-                                    let data = JSON.parse(this.responseText);
-
-                                    let PlayerStatus = data.playabilityStatus.status;
-
-                                    // If the video is unplayable in our player, load it via our custom function
-                                    if (PlayerStatus === "UNPLAYABLE") {
-                                        LightWork_loadRestrictedVideo();
-                                    }
-
-                                    // If the extraction fails, log it for debugging
-                                } catch (error) {
-                                    LightWork_error('Failed to check for a restricted video ' + error);
-                                }
-                            });
-
-                            // Prevent the original send from executing immediately
-                            return;
-                        }
+                        // Prevent the original send from executing immediately
+                        return;
                     }
                 } catch (error) {
-                    LightWork_error("Failed to modify player request " + error);
-                };
-
-                // Intercept incoming requests
-                xhr.addEventListener("load", function () {
-                    try {
-                        let data = JSON.parse(this.responseText);
-
-                        let PlayerStatus = data.playabilityStatus.status;
-
-                        // If the video is unplayable in our player, load it via our custom function
-                        if (PlayerStatus === "UNPLAYABLE") {
-                            LightWork_loadRestrictedVideo();
-                        }
-
-                        // If the extraction fails, log it for debugging
-                    } catch (error) {
-                        LightWork_error('Failed to check for a restricted video ' + error);
-                    }
-                });
+                    LightWork_error("Failed to extract PO token (XHR) " + error);
+                }
 
                 // Send the original request
                 return originalSend.apply(this, args);
             }
 
-            // otherwise, if its a different request, let the original API handle it
+            // Otherwise, if its a different request, let the original API handle it
             return originalSend.apply(this, args);
         };
 
@@ -1478,6 +1229,170 @@ else {
         }
     }
 
+    // Creates the po token proxy iframe (required as Youtube does not allow embedding on Youtube itself)
+    function LightWork_createPoTokenProxyIframe() {
+        let iframe = document.createElement('iframe');
+        iframe.src = "https://example.net/?LightWorkPoToken=1&location=" + window.location.href;
+        iframe.width = "0";
+        iframe.height = "0";
+        iframe.style.display = "none";
+        document.documentElement.appendChild(iframe);
+    }
+
+    // Create the po token embedded iframe that will be used to extact it per video
+    // The current po token algorythm in the old player UI is invalid, even though we are using the latest build version.
+    // Youtube messed this one up probably.
+    function LightWork_createPoTokenIframe() {
+        let iframe = document.createElement('iframe');
+        if (window.location.href.includes("youtube.com")) {
+            iframe.src = "https://www.youtube.com/embed/?LightWorkPoToken=1";
+        }
+        else if (window.location.href.includes("youtube-nocookie.com")) {
+            iframe.src = "https://www.youtube-nocookie.com/embed/?LightWorkPoToken=1";
+        }
+        iframe.width = "0";
+        iframe.height = "0";
+        iframe.style.display = "none";
+        document.documentElement.appendChild(iframe);
+    }
+
+    // Init LightWork inside the po token extractor iframe
+    function LightWork_initPoTokenExtractor() {
+        // If its the proxy po token iframe, only create the embed iframe and return (do nothing else)
+        if (window.location.href.includes("example.net")) {
+            LightWork_createPoTokenIframe();
+            return;
+        }
+
+        // Save the original browser fetch
+        let originalFetch = BrowserWindow.fetch;
+
+        // Monkey patch the fetch() API used by the player to fetch the player endpoint
+        BrowserWindow.fetch = function (...args) {
+            // Get the URL arg
+            let url = String(args[0]?.url || args[0]);
+            // If its the player endpoint URL
+            if (url.includes("youtubei/v1/player")) {
+                // Intercept outgoing requests
+                try {
+                    let request = args[0];
+                    // Clone the request for the modification
+                    return request.clone().arrayBuffer().then(async originalBody => {
+
+                        // Decompress GZIP
+                        let decompressed = new Response(
+                            new Blob([originalBody]).stream().pipeThrough(
+                                new DecompressionStream("gzip")
+                            )
+                        );
+
+                        let body = await decompressed.json();
+
+                        // make sure its a video request
+                        let RequestVideoID = body.videoId;
+                        // extract the po token
+                        if (RequestVideoID) {
+                            // Change the client name from "WEB_EMBEDDED_PLAYER" to "WEB"
+                            body.context.client.clientName = "WEB";
+
+                            let modifiedBody = new TextEncoder().encode(JSON.stringify(body));
+
+                            // Compress GZIP again
+                            let compressedBody = await new Response(
+                                new Blob([modifiedBody]).stream().pipeThrough(
+                                    new CompressionStream("gzip")
+                                )
+                            ).arrayBuffer();
+
+                            // Send the edited request to the server
+                            args[0] = new Request(request, {
+                                body: compressedBody
+                            });
+
+                            return originalFetch.apply(this, args);
+                        }
+
+                        return originalFetch.apply(this, args);
+                    });
+
+                } catch (error) {
+                    LightWork_error("Failed to modify player request to extract po token " + error);
+                }
+            }
+
+            // Prevent the po token extractor player from fetching the actual video bytes
+            else if (url.includes("googlevideo.com")) {
+                // Act like the fetch succeeded and prevent it
+                return Promise.resolve();
+            }
+
+            // Otherwise, if its a different fetch, let the original API handle it
+            return originalFetch.apply(this, args);
+        };
+
+
+        // Define a function in the embedded iframe that it can call to extract the po token
+        window.parent.parent.LightWork_extractPoToken = function (videoId) {
+            let player = BrowserWindow.document.querySelector("#movie_player") || BrowserWindow.document.querySelector(".html5-video-player");
+
+            if (!player) {
+                setTimeout(() => window.parent.parent.LightWork_extractPoToken(videoId), 10);
+                return;
+            }
+
+            player.loadVideoById(videoId);
+        };
+
+        // Prevent certain player scripts from loading via a client side meta policy
+        let meta = document.createElement("meta");
+        meta.httpEquiv = "Content-Security-Policy";
+        meta.content = "script-src 'unsafe-inline' 'unsafe-eval' https://www.youtube.com/s/_/ytembeds/ https://www.youtube-nocookie.com/s/_/ytembeds/ https://www.google.com/ https://*.doubleclick.net/";
+
+        // Create a mutation observer
+        let observer = new MutationObserver(() => {
+            if (document.head && !meta.isConnected) {
+                // When the head appers, append the CSP policy
+                document.head.appendChild(meta);
+            }
+
+            // When the base script appears (which will not execute because of our CSP policy), fetch it and append it as inline
+            let script = document.querySelector('script[src*="base.js"]');
+            if (script) {
+                fetch(script.src)
+                    .then(response => response.text())
+                    .then(source => {
+                        // Get the function that generates the base64 po token and patch it
+                        source = source.replace(
+                            /(\bpot_cmf\b[\s\S]*?\breturn\s*)([A-Za-z_$][\w$]*)(\s*}\s*catch\s*\()/,
+                            (match, prefix, result, suffix) => {
+                                return `${prefix}(${result}.length>=25&&(/==$/.test(${result})||/[^=]=$/.test(${result}))?(window.parent.parent.LightWork_poToken=${result},${result}):${result})${suffix}`;
+                            }
+                        );
+
+                        // Append the player script
+                        let base = document.createElement("script");
+                        base.textContent = source;
+                        document.body.appendChild(base);
+                        base.remove();
+                        // Init the player
+                        let writeEmbed = document.createElement("script");
+                        writeEmbed.textContent = `
+                            writeEmbed();
+                        `
+                        document.body.appendChild(writeEmbed);
+                    });
+                // After the player script appeared and was patched, disconnect the observer
+                observer.disconnect();
+            }
+        });
+
+        // Observe the whole document
+        observer.observe(document.documentElement, {
+            childList: true,
+            subtree: true
+        });
+    }
+
     function LightWork_createProxyIframe() {
         // Youtube prevents loading the embedded player on a Youtube page, this gets around that
         let iframe = document.createElement('iframe');
@@ -1508,6 +1423,8 @@ else {
         if (LightWork_useBackup) {
             LightWork_createProxyIframe();
         }
+
+        LightWork_createPoTokenProxyIframe();
 
         // Inject the old styles & scripts
         LightWork_injectStyles();
@@ -1540,16 +1457,6 @@ else {
         }
         // Otherwise, if we are running inside youtube.com or youtube-nocookie.com
         else if (window.location.href.includes('youtube.com') || window.location.href.includes('youtube-nocookie.com')) {
-            // Define a BrowserWindow variable
-            let BrowserWindow = null;
-            // If we are running inside a UserScript environment, point it to unsafeWindow
-            if (typeof unsafeWindow !== "undefined") {
-                BrowserWindow = unsafeWindow;
-            }
-            // Otherwise, point it to the normal browser window
-            else {
-                BrowserWindow = window;
-            }
             // Indicates if we can change the media url or SABR token
             let ChangeMediaUrl = false;
             let ChangeSabrToken = false;
@@ -1623,7 +1530,7 @@ else {
                     });
                 }
 
-                // otherwise, if its a different fetch, let the original API handle it
+                // Otherwise, if its a different fetch, let the original API handle it
                 return originalFetch.apply(this, args);
             };
 
@@ -1727,12 +1634,7 @@ else {
 
         // if we are not using the backup player, change the player version to the latest one in the config data
         if (!LightWork_useBackup) {
-            if (typeof unsafeWindow !== "undefined") {
-                unsafeWindow.LightWork_changePlayerVersion = true;
-            }
-            else {
-                window.LightWork_changePlayerVersion = true;
-            }
+            BrowserWindow.LightWork_changePlayerVersion = true;
         }
 
         // Init the old Youtube player
@@ -1741,17 +1643,16 @@ else {
 
     // Init LightWork
     function LightWork_init() {
+        // If we are running inside the po token extractor iframe
+        if (window.location.href.includes('?LightWorkPoToken=1')) {
+            // Init the po token extractor iframe
+            LightWork_initPoTokenExtractor();
+            return;
+        }
+
         // If we are running inside the new Youtube player, but not LightWorkPrivate or LightWorkIgnore
         if ((window.location.href.includes('youtube.com/embed/') || window.location.href.includes('youtube-nocookie.com/embed/')) && !window.location.href.includes('LightWorkPrivate=1') && !window.location.href.includes('LightWorkIgnore=1')) {
             try {
-                // If we are running inside a UserScript environment, use unsafeWindow, otherwise use the normal window
-                let BrowserWindow = null;
-                if (typeof unsafeWindow !== "undefined") {
-                    BrowserWindow = unsafeWindow;
-                }
-                else {
-                    BrowserWindow = window;
-                }
                 // If the base script has already executed, throw a too late error and stop init (impossible to do anything at this point)
                 if (BrowserWindow._yt_player) {
                     LightWork_error('Too late! Please make sure to run LightWork at document-start.');
@@ -1790,7 +1691,7 @@ else {
         // Otherwise, if we are running inside a LightWorkIgnore page
         else if (window.location.href.includes('LightWorkIgnore=1')) {
             // log it
-            // console.warn('Ignoring the current embed URL. LightWork was not started.', window.location.href);
+            // console.warn('Ignoring the current embed URL. LightWork has not been started.', window.location.href);
         }
     }
 

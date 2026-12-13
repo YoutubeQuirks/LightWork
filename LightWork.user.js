@@ -893,7 +893,7 @@ else {
                         '$1;try{let ParsedVideoId=JSON.parse(U.body).videoId;if(ParsedVideoId!==undefined&&ParsedVideoId!==CurrentVideoId){EarlyNewPlayerLoadVideo(ParsedVideoId);CurrentVideoId=ParsedVideoId;}}catch{}'
                     );
                     // Make the video URL fetch function an async function and wait for the GoogleVideoMediaUrlPromise to resolve
-                    // We do this, because each new player build changes the GoogleVideo URL generation algorythm
+                    // We do this, because each new player build changes the GoogleVideo URL generation algorithm
                     // Any old one doesn’t match what the server expects and results in a 403 forbidden error
                     base = base.replace(
                         /g\.V\.start=function\((\w+)\)\{(.*?)(\w+)=new Request\(\1,(\w+)\);/,
@@ -920,8 +920,6 @@ else {
                 }
 
                 else {
-                    base = `console.log(1);\n${base}`;
-
                     // Fixes a livestream video buffering/looping issue
                     base = base.replace(
                         /function\s*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*\{\s*if\s*\([^{}]*"html5_enable_sabr_on_yt_embeds"[^{}]*\)\)/g,
@@ -1289,7 +1287,7 @@ else {
     }
 
     // Create the po token embedded iframe that will be used to extact it per video
-    // The current po token algorythm in the old player UI is invalid, even though we are using the latest build version.
+    // The current po token algorithm in the old player UI is invalid, even though we are using the latest build version.
     // Youtube messed this one up probably.
     function LightWork_createPoTokenIframe() {
         let iframe = document.createElement('iframe');

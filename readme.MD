@@ -3,6 +3,10 @@
 ## Introduction
 LightWork is an open source browser Userscript that returns the old embedded Youtube player UI. It does this by loading the old player interface from before March 2026.
 
+### IMPORTANT NOTE
+Any version below 0.84 will eventually stop working due to the new changes in Youtube player authentication.
+Please either use the LightWork loader or update to 0.84+ in the main UserScript.
+
 
 ## Installation
 

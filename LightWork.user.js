@@ -1058,6 +1058,15 @@ else {
         document.body.appendChild(noscript);
     }
 
+    function LightWork_extractPoTokenEarly(videoId) {
+        if (typeof BrowserWindow.LightWork_extractPoToken !== "function") {
+            setTimeout(() => LightWork_extractPoTokenEarly(videoId), 10);
+            return;
+        }
+
+        return BrowserWindow.LightWork_extractPoToken(videoId);
+    }
+
     // Allows restricted videos (like the ones with embedding disabled) to play normally
     // WARNING: THIS OPTION GENERALLY CONFLICTS WITH ADBLOCKERS. You need to add an exception for youtube.com/embed/ in order to use this
     let RestrictedVideos = [];
@@ -1099,7 +1108,7 @@ else {
                         // make sure its really the right request
                         let RequestVideoID = body.videoId;
                         // extract the po token
-                        LightWork_extractPoToken(RequestVideoID);
+                        LightWork_extractPoTokenEarly(RequestVideoID);
                         if (RequestVideoID && RestrictedVideos.includes(RequestVideoID) && RestrictedVideos.includes(CurrentVideoId) && LightWork_playRestrictedVideos) {
                             // Change the client name from "WEB_EMBEDDED_PLAYER" to "WEB"
                             body.context.client.clientName = "WEB";
@@ -1209,7 +1218,7 @@ else {
                             let RequestVideoID = body.videoId;
 
                             // Extract the po token
-                            LightWork_extractPoToken(RequestVideoID);
+                            LightWork_extractPoTokenEarly(RequestVideoID);
 
                             // Send the original request
                             originalSend.apply(xhr, args);

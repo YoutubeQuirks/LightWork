@@ -958,8 +958,14 @@ else {
 
                     // For some videos, the player uses the old itag method instead of SABR. We patch that one as well.
                     base = base.replace(
-                        /this\.policy\.uw\s*&&\s*[A-Za-z_$][\w$]*\s*&&\s*this\.Lf\.set\(\s*"pot"\s*,\s*[A-Za-z_$][\w$]*\s*\)/g,
-                        match => match.replace(/,\s*[A-Za-z_$][\w$]*\s*\)$/, ',window.LightWork_poToken)')
+                        /("[\w$]+")\s*,\s*([A-Za-z_$][\w$]*)\s*\)/g,
+                        (match, key, value) => {
+                            if (key === '"pot"') {
+                                return `"pot",window.LightWork_poToken)`;
+                            } else {
+                                return match;
+                            }
+                        }
                     );
                 }
 

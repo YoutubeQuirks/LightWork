@@ -8,7 +8,7 @@ This copyright notice must remain at the top of the file and not be modified.
 // ==UserScript==
 // @name         LightWork
 // @namespace    YoutubeQuirks
-// @version      1.02
+// @version      1.03
 // @description  Returns the old Embedded player UI.
 // @author       YoutubeQuirks
 // @homepage     https://github.com/YoutubeQuirks/LightWork
@@ -48,7 +48,7 @@ This copyright notice must remain at the top of the file and not be modified.
 
     //-- END OF USER CONFIG --//
 
-    console.log("[LightWork] The current version is 1.02");
+    console.log("[LightWork] The current version is 1.03");
 
     // If LightWork was loaded by the LightWorkLoader, override the config based on the loader’s attributes
     let CurrentScript = document.currentScript;
@@ -981,7 +981,7 @@ else {
                                 (match, thenPrefix, functionOpen, data, functionClose) =>
                                     `${thenPrefix}async function${functionOpen}${data}${functionClose}
                                         try {
-                                            let parsed = JSON.parse(d.replace(")]}'", ""));
+                                            let parsed = JSON.parse(${data}.replace(")]}'", ""));
                                             if (parsed?.playabilityStatus?.status === "OK") {
                                                 await LightWork_poTokenPromise;
                                             }
@@ -1056,7 +1056,7 @@ else {
                                 (match, thenPrefix, functionOpen, data, functionClose) =>
                                     `${thenPrefix}async function${functionOpen}${data}${functionClose}
                                         try {
-                                            let parsed = JSON.parse(d.replace(")]}'", ""));
+                                            let parsed = JSON.parse(${data}.replace(")]}'", ""));
                                             if (parsed?.playabilityStatus?.status === "OK") {
                                                 await LightWork_poTokenPromise;
                                             }

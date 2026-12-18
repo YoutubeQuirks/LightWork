@@ -8,7 +8,7 @@ This copyright notice must remain at the top of the file and not be modified.
 // ==UserScript==
 // @name         LightWork
 // @namespace    YoutubeQuirks
-// @version      1.00
+// @version      1.01
 // @description  Returns the old Embedded player UI.
 // @author       YoutubeQuirks
 // @homepage     https://github.com/YoutubeQuirks/LightWork
@@ -48,7 +48,7 @@ This copyright notice must remain at the top of the file and not be modified.
 
     //-- END OF USER CONFIG --//
 
-    console.log("[LightWork] The current version is 1.00");
+    console.log("[LightWork] The current version is 1.01");
 
     // If LightWork was loaded by the LightWorkLoader, override the config based on the loader’s attributes
     let CurrentScript = document.currentScript;
@@ -931,6 +931,64 @@ else {
                     base = base.replace(
                         /if\(!Z\.info\.j\)\{/g,
                         'if(!Z.info.j && !(Z.info.S === 0 && Z.info.A8 >= 0 && Z.info.duration > 0 && Z.info.B > 0 && (k.TJ.isLive || k.TJ.isManifestless))){'
+                    );
+                    // Find the function that converts the po token into binary for the SABR request
+                    let extractedFunctionName = (
+                        base.match(
+                            /([A-Za-z_$][\w$]*)\s*=\s*function\s*\([^)]*\)\s*\{(?:(?![A-Za-z_$][\w$]*\s*=\s*function)[\s\S])*?(?="=\.")/
+                        ) || []
+                    )[1];
+
+                    // Find the function and modify the line that passes the po token to the player
+                    base = base.replace(
+                        /([A-Za-z_$][\w$]*)\s*=\s*function\s*\(\s*([A-Za-z_$][\w$]*)\s*,\s*([A-Za-z_$][\w$]*)\s*\)\s*\{([\s\S]*?)\}\s*;\s*(?=[A-Za-z_$][\w$]*\s*=)/g,
+                        (match, functionName, writer, data, body) => {
+                            if (
+                                !new RegExp(`[A-Za-z_$][\\w$]*\\(\\s*${writer}\\s*,\\s*1\\s*,\\s*${data}\\.clientInfo\\b`).test(body) ||
+                                !new RegExp(`[A-Za-z_$][\\w$]*\\(\\s*${writer}\\s*,\\s*3\\s*,\\s*${data}\\.playbackCookie\\s*\\)`).test(body) ||
+                                !new RegExp(`[A-Za-z_$][\\w$]*\\(\\s*${writer}\\s*,\\s*2\\s*,\\s*${data}\\.[A-Za-z_$][\\w$]*\\s*\\)`).test(body)
+                            ) return match;
+
+                            return `${functionName}=function(${writer},${data}){${body.replace(
+                                new RegExp(`([A-Za-z_$][\\w$]*\\(\\s*${writer}\\s*,\\s*2\\s*,\\s*)${data}\\.[A-Za-z_$][\\w$]*(\\s*\\))`),
+                                `$1${extractedFunctionName}(window.LightWork_poToken)$2`
+                            )}};`;
+                        }
+                    );
+                    // For some videos, the player uses the old itag method instead of SABR. We patch that one as well.
+                    base = base.replace(
+                        /("[\w$]+")\s*,\s*([A-Za-z_$][\w$]*)\s*\)/g,
+                        (match, key, value) => {
+                            if (key === '"pot"') {
+                                return `"pot",window.LightWork_poToken)`;
+                            } else {
+                                return match;
+                            }
+                        }
+                    );
+                    // Fixes the video init race and makes the player wait for the po token
+                    base = base.replace(
+                        /((?:[A-Za-z_$][\w$]*\.prototype\.)?handleResponse\s*=\s*)function\s*\(\s*([A-Za-z_$][\w$]*)\s*,\s*([A-Za-z_$][\w$]*)\s*\)\s*\{((?:(?!\bhandleResponse\s*=)[\s\S])*?)("JSON parsing failed after fetch")/,
+                        (match, assignment, arg1, arg2, body, errorString) => {
+                            body = body.replace(
+                                /(\.text\(\)\.then\(\s*)function(\s*\(\s*)([A-Za-z_$][\w$]*)(\s*\)\s*\{)/,
+                                (match, thenPrefix, functionOpen, data, functionClose) =>
+                                    `${thenPrefix}async function${functionOpen}${data}${functionClose}
+                                        try {
+                                            let parsed = JSON.parse(d.replace(")]}'", ""));
+                                            if (parsed?.playabilityStatus?.status === "OK") {
+                                                await LightWork_poTokenPromise;
+                                            }
+                                        } catch (e) {
+                                            if (e === "LightWorkPoTokenCancelled") {
+                                                return;
+                                            }
+                                        }
+                                    `
+                            );
+
+                            return `${assignment}async function(${arg1},${arg2}){${body}${errorString}`;
+                        }
                     );
                 }
 

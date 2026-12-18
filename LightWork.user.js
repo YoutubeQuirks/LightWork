@@ -921,6 +921,12 @@ else {
                         'async $1try{let ParsedResponse=JSON.parse(C.response);if(ParsedResponse.playerConfig&&ParsedResponse.playerConfig.mediaCommonConfig&&ParsedResponse.playerConfig.mediaCommonConfig.mediaUstreamerRequestConfig)await SabrRequestTokenPromise;}catch{}'
                     );
 
+                    // Fixes the video init race and makes the player wait for the po token
+                    base = base.replace(
+                        /(function v\(\)\{)/,
+                        '$1try{let ParsedResponse=JSON.parse(C.response);if(ParsedResponse?.playabilityStatus?.status==="OK"){await LightWork_poTokenPromise;}}catch(e){if(e==="LightWorkPoTokenCancelled")return;}'
+                    );
+
                     // If its a Youtube player endpoint response, override the SABR token with the one from the new player
                     base = base.replace(
                         /(var C=JSON\.parse\(n\))/,
@@ -1152,7 +1158,7 @@ else {
             // Get the URL arg
             let url = String(args[0]?.url || args[0]);
             // If its the player endpoint URL
-            if (url.includes("youtubei/v1/player")) {
+            if (url.includes("youtubei/v1/player") || url.includes("youtubei/v1/navigation")) {
                 // Intercept outgoing requests
                 try {
                     let player = document.querySelector("#movie_player") || document.querySelector(".html5-video-player");
@@ -1270,7 +1276,7 @@ else {
             let url = xhr.YoutubePlayerUrl || "";
 
             // If its the player endpoint URL
-            if (url.includes("youtubei/v1/player")) {
+            if (url.includes("youtubei/v1/player") || url.includes("youtubei/v1/navigation")) {
 
                 // Intercept outgoing requests
                 try {
@@ -1401,7 +1407,7 @@ else {
             // Get the URL arg
             let url = String(args[0]?.url || args[0]);
             // If its the player endpoint URL
-            if (url.includes("youtubei/v1/player")) {
+            if (url.includes("youtubei/v1/player") || url.includes("youtubei/v1/navigation")) {
                 // Intercept outgoing requests
                 try {
                     let request = args[0];
@@ -1633,7 +1639,7 @@ else {
                 }
 
                 // Some player versions now fetch the endpoint instead of using XHR
-                else if (url.includes("youtubei/v1/player")) {
+                else if (url.includes("youtubei/v1/player") || url.includes("youtubei/v1/navigation")) {
                     return originalFetch.apply(this, args).then(response => {
                         if (ChangeSabrToken) {
                             ChangeSabrToken = false;
@@ -1684,7 +1690,7 @@ else {
                 let url = xhr.YoutubePlayerUrl;
 
                 // If it includes youtubei/v1/player (which is the player endpoint)
-                if (url.includes("youtubei/v1/player")) {
+                if (url.includes("youtubei/v1/player") || url.includes("youtubei/v1/navigation")) {
                     // If we are allowed to change the SABR token
                     if (ChangeSabrToken) {
                         // Disable it

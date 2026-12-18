@@ -8,7 +8,7 @@ This copyright notice must remain at the top of the file and not be modified.
 // ==UserScript==
 // @name         LightWork
 // @namespace    YoutubeQuirks
-// @version      1.01
+// @version      1.02
 // @description  Returns the old Embedded player UI.
 // @author       YoutubeQuirks
 // @homepage     https://github.com/YoutubeQuirks/LightWork
@@ -48,7 +48,7 @@ This copyright notice must remain at the top of the file and not be modified.
 
     //-- END OF USER CONFIG --//
 
-    console.log("[LightWork] The current version is 1.01");
+    console.log("[LightWork] The current version is 1.02");
 
     // If LightWork was loaded by the LightWorkLoader, override the config based on the loader’s attributes
     let CurrentScript = document.currentScript;

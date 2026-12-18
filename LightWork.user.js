@@ -1647,7 +1647,10 @@ else {
                             response.clone().json().then(data => {
                                 try {
                                     // Try to extract the SABR token from it
-                                    let token = data.playerConfig.mediaCommonConfig.mediaUstreamerRequestConfig.videoPlaybackUstreamerConfig;
+                                    let token = data?.playerConfig?.mediaCommonConfig?.mediaUstreamerRequestConfig?.videoPlaybackUstreamerConfig;
+                                    if (!token) {
+                                        token = data.endpoint.watchEndpoint.unserializedPrefetchData.playerResponse.playerConfig.mediaCommonConfig.mediaUstreamerRequestConfig.videoPlaybackUstreamerConfig;
+                                    }
                                     // Change the top window variable
                                     BrowserWindow.parent.parent.SabrRequestToken = token;
                                     // Resolve the promise

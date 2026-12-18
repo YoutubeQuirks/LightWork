@@ -8,7 +8,7 @@ This copyright notice must remain at the top of the file and not be modified.
 // ==UserScript==
 // @name         LightWork
 // @namespace    YoutubeQuirks
-// @version      0.85
+// @version      0.86
 // @description  Returns the old Embedded player UI. The script is in beta, bugs and edge cases may occur.
 // @author       YoutubeQuirks
 // @homepage     https://github.com/YoutubeQuirks/LightWork
@@ -50,7 +50,7 @@ This copyright notice must remain at the top of the file and not be modified.
 
     //-- END OF USER CONFIG --//
 
-    console.log("[LightWork] The current version is 0.85");
+    console.log("[LightWork] The current version is 0.86");
 
     // If LightWork was loaded by the LightWorkLoader, override the config based on the loader’s attributes
     let CurrentScript = document.currentScript;
@@ -222,6 +222,8 @@ This copyright notice must remain at the top of the file and not be modified.
         // make sure our script isn’t removed by the init observer
         ConfigOverride.setAttribute('LightWork', '');
         ConfigOverride.textContent = String.raw`
+(function () {
+    'use strict';
         window.YTConfigCreated = new Promise(r => window.YTConfigCreatedResolve = r);
 function OverrideConfig() {
     window.YTConfigCreatedResolve();
@@ -794,6 +796,7 @@ else {
         }
     });
 }
+})();
         `;
         document.head.appendChild(ConfigOverride);
 
@@ -1653,6 +1656,9 @@ else {
                 }
                 // If its a script and it isn’t the ytcfg config object, remove it
                 if (n.nodeName === 'SCRIPT' && !n.textContent.includes('var ytcfg={')) {
+                    if (n.src.includes("base.js") && DocumentBody) {
+                        InitObserver.disconnect();
+                    }
                     n.remove();
                 }
                 // if its a body and doesn’t have the LightWorkBody id, copy the classes over to the LightWork body and remove it
@@ -1708,35 +1714,35 @@ else {
 
         // If we are running inside the new Youtube player, but not LightWorkPrivate or LightWorkIgnore
         if ((window.location.href.includes('youtube.com/embed/') || window.location.href.includes('youtube-nocookie.com/embed/')) && !window.location.href.includes('LightWorkPrivate=1') && !window.location.href.includes('LightWorkIgnore=1')) {
-            try {
-                // If the base script has already executed, throw a too late error and stop init (impossible to do anything at this point)
-                if (BrowserWindow._yt_player) {
-                    LightWork_error('Too late! Please make sure to run LightWork at document-start.');
-                    // If retry injection is enabled, reload the page and retry (prevents cache by using a URL param with a random value)
-                    if (LightWork_retryInjection) {
-                        let url = new URL(location.href);
-                        url.searchParams.set("PreventCache", Math.random().toString(36).slice(2));
-                        location.href = url;
-                    }
-                    return;
-                }
-                // If document.body exists, tell the embed init function to not create a new body
-                if (document.body) {
-                    LightWork_embedInit(true);
-                }
-                else {
-                    LightWork_embedInit(false);
-                }
-                // When something goes wrong, catch it and retry based on the configuration
-            } catch (error) {
-                // Log the error
-                LightWork_error('Something went wrong. Try reloading the page. ' + error);
-                // If retry injection is enabled, reload the page and retry (prevents cache by using a URL param with a random value)
-                if (LightWork_retryInjection) {
-                    let url = new URL(location.href);
+            // If the base script had already executed, throw a too late error and stop init (impossible to do anything at this point)
+            if (BrowserWindow._yt_player || BrowserWindow.default_base) {
+                LightWork_error('Too late! Please learn how to configure your UserScript manager properly at: https://github.com/YoutubeQuirks/LightWork');
+                let url = new URL(location.href);
+                // If retry injection is enabled, reload the page and retry
+                if (LightWork_retryInjection && !url.searchParams.has("PreventCache")) {
                     url.searchParams.set("PreventCache", Math.random().toString(36).slice(2));
                     location.href = url;
                 }
+                else {
+                    url.searchParams.delete("PreventCache");
+                    history.replaceState(null, "", url);
+                    document.documentElement.innerHTML = "LightWork was injected too late! This is likely caused by your UserScript manager configuration. Learn how to configure it at: https://github.com/YoutubeQuirks/LightWork";
+                }
+                return;
+            }
+            Object.defineProperty(BrowserWindow, "default_base", {
+                set() {
+                    throw new TypeError("Blocked by LightWork");
+                },
+                configurable: false
+            });
+
+            // If document.body exists, tell the embed init function to not create a new body
+            if (document.body) {
+                LightWork_embedInit(true);
+            }
+            else {
+                LightWork_embedInit(false);
             }
         }
         // Otherwise, if we are running inside a LightWorkPrivate iframe (ONLY RUNS IF THE BACKUP PLAYER IS ENABLED)
@@ -1752,7 +1758,39 @@ else {
     }
 
     // Call the init function
-    LightWork_init();
+    try {
+        if (document.documentElement) {
+            LightWork_init();
+        }
+        else {
+            // Fixes some edge cases where documentElement is still null at the time of injection
+            let observer = new MutationObserver(() => {
+                if (document.documentElement) {
+                    observer.disconnect();
+                    LightWork_init();
+                }
+            });
+
+            observer.observe(document, {
+                childList: true
+            });
+        }
+        // When something goes wrong, catch it and retry based on the configuration
+    } catch (error) {
+        // Log the error
+        LightWork_error('Something went wrong. Error url: ' + location.href + ', error message:' + error);
+        // If retry injection is enabled, reload the page and retry
+        let url = new URL(location.href);
+        if (LightWork_retryInjection && !url.searchParams.has("PreventCache")) {
+            url.searchParams.set("PreventCache", Math.random().toString(36).slice(2));
+            location.href = url;
+        }
+        else {
+            url.searchParams.delete("PreventCache");
+            history.replaceState(null, "", url);
+            document.documentElement.innerHTML = "Something went wrong when loading LightWork on " + location.href + ". Please visit https://github.com/YoutubeQuirks/LightWork/issues to report the issue. The error message is: " + error;
+        }
+    }
 
     // End of Private NameSpace
 })();

@@ -18,8 +18,8 @@ Please either use the LightWork loader or update to 0.84+ in the main UserScript
   3. Paste this url into your browser: `about:extensions`
   4. Toggle `Developer Mode` on
   5. Click the TamperMonkey extension and scroll down a bit. Toggle the `Allow UserScripts` option on and restart your browser
-  7. Install the LightWork loader (automatic updates): [LightWork](https://raw.githubusercontent.com/YoutubeQuirks/LightWork/refs/heads/main/LightWorkLoader.user.js)
-  8. Load a video in the embedded player and enjoy!
+  6. Install the LightWork loader (automatic updates): [LightWork](https://raw.githubusercontent.com/YoutubeQuirks/LightWork/refs/heads/main/LightWorkLoader.user.js)
+  7. Important: Configure your UserScript manager using the steps below.
 
 ### Firefox
 
@@ -27,7 +27,20 @@ Please either use the LightWork loader or update to 0.84+ in the main UserScript
    [TamperMonkey for Firefox](https://addons.mozilla.org/en-US/firefox/addon/tampermonkey/)
   2. Click **Add to Firefox** to install TamperMonkey
   3. Install the LightWork loader (automatic updates): [LightWork](https://raw.githubusercontent.com/YoutubeQuirks/LightWork/refs/heads/main/LightWorkLoader.user.js)
-  4. Load a video in the embedded player and enjoy!
+  4. Important: Configure your UserScript manager using the steps below.
+
+### UserScript manager configuration
+#### TamperMonkey
+  1. Go to the TamperMonkey settings tab.
+  2. Right at the top, set the config mode to "Advanced".
+  3. Scroll down or search for "Content Script API" and set it to "UserScripts API Dynamic".
+  4. Scroll down a bit again and click save.
+  5. LightWork should now always inject reliably!
+
+#### ViolentMonkey
+  1. Go to the ViolentMonkey settings tab.
+  2. Under the advanced section on the right, enable the "Synchronous page mode" setting.
+  3. LightWork should now always inject reliably!
 
 ## Configuration
 

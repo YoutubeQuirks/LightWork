@@ -8,8 +8,8 @@ This copyright notice must remain at the top of the file and not be modified.
 // ==UserScript==
 // @name         LightWork
 // @namespace    YoutubeQuirks
-// @version      0.86
-// @description  Returns the old Embedded player UI. The script is in beta, bugs and edge cases may occur.
+// @version      1.00
+// @description  Returns the old Embedded player UI.
 // @author       YoutubeQuirks
 // @homepage     https://github.com/YoutubeQuirks/LightWork
 // @updateURL    https://raw.githubusercontent.com/YoutubeQuirks/LightWork/refs/heads/main/LightWork.user.js
@@ -30,17 +30,15 @@ This copyright notice must remain at the top of the file and not be modified.
 
     //-- START OF USER CONFIG --//
 
-    // WARNING: THIS CONFIG IS IGNORED WHEN LIGHTWORK IS LOADED BY THE LIGHTWORKLOADER SCRIPT
-
-    // ** NEW ** //
-
     // When this is true, the embedded player will be able to play videos it normally can‘t. 
     // This includes videos with embedding disabled, custom trade marks (like FIFA) and more.
     // WARNING: THIS OPTION GENERALLY CONFLICTS WITH ADBLOCKERS. You need to add an exception for youtube.com/embed/ in order to use this
     // DOES NOT WORK WITH THE BACKUP PLAYER
     let LightWork_playRestrictedVideos = true;
 
-    // ** NEW ** //
+    // When this is true, the embedded player will be able to play videos even when you are on the site itself (top window, non-iframe)
+    // For example, you visit youtube-nocookie.com directly and the video playback will be normally denied. This fixes that.
+    let LightWork_playVideosInTopFrame = true;
 
     // LightWork now loads the latest embed player build with the old UI instead of loading older builds. The old build init technique is only kept as backup.
     // indicates if the backup player should be loaded
@@ -50,13 +48,27 @@ This copyright notice must remain at the top of the file and not be modified.
 
     //-- END OF USER CONFIG --//
 
-    console.log("[LightWork] The current version is 0.86");
+    console.log("[LightWork] The current version is 1.00");
 
     // If LightWork was loaded by the LightWorkLoader, override the config based on the loader’s attributes
     let CurrentScript = document.currentScript;
     if (CurrentScript?.hasAttribute("LightWorkLoader")) {
-        LightWork_useBackup = CurrentScript.hasAttribute("LightWork_useBackup");
-        LightWork_retryInjection = CurrentScript.hasAttribute("LightWork_retryInjection");
+        // Legacy loader handling
+        if (CurrentScript.getAttribute("LightWorkLoader") === "") {
+            LightWork_useBackup = CurrentScript.hasAttribute("LightWork_useBackup");
+            LightWork_retryInjection = CurrentScript.hasAttribute("LightWork_retryInjection");
+        }
+        // Normal loader handling
+        else {
+            // Parse the config as JSON
+            let config = JSON.parse(CurrentScript.getAttribute("LightWorkConfig"));
+            // Assign the config values to our variables
+            // If they are missing, meaning an older version of the loader is being used, do not change our variables
+            LightWork_playRestrictedVideos = config.LightWork_playRestrictedVideos ?? LightWork_playRestrictedVideos;
+            LightWork_playVideosInTopFrame = config.LightWork_playVideosInTopFrame ?? LightWork_playVideosInTopFrame;
+            LightWork_useBackup = config.LightWork_useBackup ?? LightWork_useBackup;
+            LightWork_retryInjection = config.LightWork_retryInjection ?? LightWork_retryInjection;
+        }
     }
 
     // Not supported yet
@@ -1647,6 +1659,24 @@ else {
 
     // Init the old player UI
     function LightWork_embedInit(DocumentBody) {
+        // If playing videos in the top frame fix is on
+        if (LightWork_playVideosInTopFrame) {
+            // Youtube disallows embedding videos on some sites, like Youtube directly, or if the referrer is missing
+            let isInvalidReferrer = !document.referrer || document.referrer.includes("youtube.com") || document.referrer.includes("youtube-nocookie.com") || document.referrer.includes("youtube.com");
+            // If we are on the embedded player site directly and the referrer is invalid
+            if (window.self === window.top && window.location.href === window.top.location.href && isInvalidReferrer) {
+                // Creates an iframe pointing to example.net (used to change the origin of the player)
+                let iframe = document.createElement("iframe");
+                iframe.src = "https://example.net/?LightWorkFixTopFrame=1&location=" + window.location.href;
+                iframe.style.display = "none";
+                iframe.width = "0";
+                iframe.height = "0";
+                document.documentElement.appendChild(iframe);
+                // Prevent the rest of our init
+                return;
+            }
+        }
+
         // Create a mutation observer
         let InitObserver = new MutationObserver(ms => ms.forEach(m =>
             m.addedNodes.forEach(n => {
@@ -1709,6 +1739,14 @@ else {
         if (window.location.href.includes('?LightWorkPoToken=1')) {
             // Init the po token extractor iframe
             LightWork_initPoTokenExtractor();
+            return;
+        }
+
+        // If we are running inside the fix top frame iframe
+        if (window.location.href.includes("?LightWorkFixTopFrame=1")) {
+            // Redirect the main iframe to change the origin (referrer) to example.net
+            let url = new URL(window.location.href);
+            window.parent.location.href = url.searchParams.get("location");
             return;
         }
 

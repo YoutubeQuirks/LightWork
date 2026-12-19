@@ -8,7 +8,7 @@ This copyright notice must remain at the top of the file and not be modified.
 // ==UserScript==
 // @name         LightWork
 // @namespace    YoutubeQuirks
-// @version      1.03
+// @version      1.04
 // @description  Returns the old Embedded player UI.
 // @author       YoutubeQuirks
 // @homepage     https://github.com/YoutubeQuirks/LightWork
@@ -48,7 +48,7 @@ This copyright notice must remain at the top of the file and not be modified.
 
     //-- END OF USER CONFIG --//
 
-    console.log("[LightWork] The current version is 1.03");
+    console.log("[LightWork] The current version is 1.04");
 
     // If LightWork was loaded by the LightWorkLoader, override the config based on the loader’s attributes
     let CurrentScript = document.currentScript;
@@ -1859,7 +1859,7 @@ else {
         // Otherwise, if we are running inside a LightWorkIgnore page
         else if (window.location.href.includes('LightWorkIgnore=1')) {
             // log it
-            // console.warn('Ignoring the current embed URL. LightWork has not been started.', window.location.href);
+            console.warn('Ignoring the current embed URL. LightWork was not started.', window.location.href);
         }
     }
 

@@ -1735,6 +1735,7 @@ else {
                 // Creates an iframe pointing to example.net (used to change the origin of the player)
                 let iframe = document.createElement("iframe");
                 iframe.src = "https://example.net/?LightWorkFixTopFrame=1&location=" + window.location.href;
+                iframe.sandbox = "allow-scripts allow-same-origin allow-top-navigation";
                 iframe.style.display = "none";
                 iframe.width = "0";
                 iframe.height = "0";
